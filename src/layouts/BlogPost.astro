@@ -17,6 +17,8 @@ interface Props {
 	words?: number;
 	/** 正文标题树，用于生成目录（来自 render() 的 headings） */
 	headings?: { depth: number; slug: string; text: string }[];
+	/** 共享元素过渡名：与列表页 row-title 的 transition:name 对应，标题从列表"飞"进详情 */
+	transitionName?: string;
 	prev?: { href: string; title: string };
 	next?: { href: string; title: string };
 	/** 相关文章：优先主题交集，其次最新（排除自己与相邻文章） */
@@ -37,6 +39,7 @@ const {
 	readingMinutes,
 	words,
 	headings = [],
+	transitionName,
 	prev,
 	next,
 	related = [],
@@ -86,7 +89,7 @@ const showToc = toc.length >= 2;
 				)}
 			</div>
 
-			<h1 class="post-title">{title}</h1>
+			<h1 class="post-title" transition:name={transitionName}>{title}</h1>
 
 			{topics.length > 0 && (
 				<div class="post-tags">
@@ -141,7 +144,7 @@ const showToc = toc.length >= 2;
 
 		<nav class="post-nav" aria-label="相邻文章">
 			{prev ? (
-				<a class="post-nav__item post-nav__item--prev glass" href={prev.href}>
+				<a class="post-nav__item post-nav__item--prev glass" href={prev.href} data-glow>
 					<span class="post-nav__label">← 上一篇</span>
 					<span class="post-nav__title">{prev.title}</span>
 				</a>
@@ -149,7 +152,7 @@ const showToc = toc.length >= 2;
 				<span></span>
 			)}
 			{next ? (
-				<a class="post-nav__item post-nav__item--next glass" href={next.href}>
+				<a class="post-nav__item post-nav__item--next glass" href={next.href} data-glow>
 					<span class="post-nav__label">下一篇 →</span>
 					<span class="post-nav__title">{next.title}</span>
 				</a>
@@ -311,7 +314,7 @@ const showToc = toc.length >= 2;
 		inset: -15%;
 		pointer-events: none;
 		z-index: 2;
-		opacity: 0.6;
+		opacity: 0.45;
 		background-image:
 			repeating-linear-gradient(100deg,
 				transparent 0px,
@@ -320,7 +323,7 @@ const showToc = toc.length >= 2;
 				transparent 48px,
 				transparent 90px);
 		mix-blend-mode: screen;
-		animation: post-rain 0.55s linear infinite;
+		animation: post-rain 0.85s linear infinite;
 	}
 	@keyframes post-rain {
 		from { transform: translate3d(0, -40px, 0); }

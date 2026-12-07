@@ -191,13 +191,26 @@
 
 		for (const node of nodes) {
 			node.dataset.glowReady = '1';
+			let raf = 0;
+			let mx = 0;
+			let my = 0;
+			const render = () => {
+				raf = 0;
+				node.style.setProperty('--mx', `${mx}px`);
+				node.style.setProperty('--my', `${my}px`);
+			};
+			// pointermove 可能一帧触发多次，样式写入合到 rAF 里，少做无用功
 			const move = (e: PointerEvent) => {
 				const r = node.getBoundingClientRect();
-				node.style.setProperty('--mx', `${e.clientX - r.left}px`);
-				node.style.setProperty('--my', `${e.clientY - r.top}px`);
+				mx = e.clientX - r.left;
+				my = e.clientY - r.top;
+				if (!raf) raf = requestAnimationFrame(render);
 			};
 			node.addEventListener('pointermove', move, { passive: true });
-			cleanups.push(() => node.removeEventListener('pointermove', move));
+			cleanups.push(() => {
+				node.removeEventListener('pointermove', move);
+				if (raf) cancelAnimationFrame(raf);
+			});
 		}
 	}
 
@@ -212,22 +225,40 @@
 			node.dataset.tiltReady = '1';
 			const max = Number(node.dataset.tilt) || 8;
 			const target = node.querySelector<HTMLElement>('[data-tilt-inner]') ?? node;
+			let raf = 0;
+			let px = 0;
+			let py = 0;
 
+			const render = () => {
+				raf = 0;
+				// 内联 transform 会覆盖 .glass-hover:hover 的抬升，这里把 -4px 一并带上
+				target.style.transform = `perspective(900px) rotateX(${(-py * max).toFixed(2)}deg) rotateY(${(px * max).toFixed(2)}deg) translateY(-4px)`;
+			};
+			// 跟踪时缩短过渡（见 global.css .is-tilting），离开后恢复长过渡柔和回正
+			const enter = () => target.classList.add('is-tilting');
 			const move = (e: PointerEvent) => {
 				const r = node.getBoundingClientRect();
-				const px = (e.clientX - r.left) / r.width - 0.5;
-				const py = (e.clientY - r.top) / r.height - 0.5;
-				target.style.transform = `perspective(900px) rotateX(${(-py * max).toFixed(2)}deg) rotateY(${(px * max).toFixed(2)}deg)`;
+				px = (e.clientX - r.left) / r.width - 0.5;
+				py = (e.clientY - r.top) / r.height - 0.5;
+				if (!raf) raf = requestAnimationFrame(render);
 			};
 			const leave = () => {
+				target.classList.remove('is-tilting');
+				if (raf) {
+					cancelAnimationFrame(raf);
+					raf = 0;
+				}
 				target.style.transform = '';
 			};
 
+			node.addEventListener('pointerenter', enter, { passive: true });
 			node.addEventListener('pointermove', move, { passive: true });
 			node.addEventListener('pointerleave', leave, { passive: true });
 			cleanups.push(() => {
+				node.removeEventListener('pointerenter', enter);
 				node.removeEventListener('pointermove', move);
 				node.removeEventListener('pointerleave', leave);
+				if (raf) cancelAnimationFrame(raf);
 			});
 		}
 	}

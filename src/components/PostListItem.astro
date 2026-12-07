@@ -14,7 +14,7 @@ interface Props {
 const { post, excerpt = true, tags = post.data.tags, index, delay = 0 } = Astro.props;
 ---
 
-<li class="post-row" data-tags={tags.join(',')} data-reveal data-reveal-delay={delay}>
+<li class="post-row" data-tags={tags.join(',')} data-reveal data-reveal-delay={delay} data-ac-blur="0" data-ac-distance="18" data-ac-duration="0.55">
 	<a class="row-link" href={`/blog/${post.id}/`}>
 		<span class="row-index" aria-hidden="true">
 			{typeof index === 'number' ? String(index + 1).padStart(2, '0') : '—'}
@@ -26,7 +26,7 @@ const { post, excerpt = true, tags = post.data.tags, index, delay = 0 } = Astro.
 				{tags.length > 0 && <span class="row-sep" aria-hidden="true">/</span>}
 				<span class="row-tags">{tags.join(' · ')}</span>
 			</span>
-			<span class="row-title">{post.data.title}</span>
+			<span class="row-title" transition:name={`post-title-${post.id}`}>{post.data.title}</span>
 			{excerpt && <span class="row-desc">{post.data.description}</span>}
 		</span>
 
@@ -53,7 +53,7 @@ const { post, excerpt = true, tags = post.data.tags, index, delay = 0 } = Astro.
 		align-items: start;
 		gap: 1rem;
 		padding: 1.25rem 1.4rem;
-		border-radius: var(--r-lg);
+		border-radius: var(--card-radius, var(--r-lg));
 		text-decoration: none;
 		color: inherit;
 		background: var(--glass-bg);

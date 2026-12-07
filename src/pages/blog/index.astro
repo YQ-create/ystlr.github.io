@@ -98,7 +98,7 @@ const years = [...byYear.entries()].sort((a, b) => b[0] - a[0]);
 									<span class="timeline-item__date">
 										{post.data.pubDate.toISOString().slice(5, 10).replace('-', '·')}
 									</span>
-									<span class="timeline-item__title">{post.data.title}</span>
+									<span class="timeline-item__title" transition:name={`post-title-${post.id}`}>{post.data.title}</span>
 									{post.data.tags.length > 0 && (
 										<span class="timeline-item__tags">{post.data.tags.join(' / ')}</span>
 									)}

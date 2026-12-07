@@ -146,5 +146,7 @@ const {
 	/* 悬停时的轻微 3D 倾斜 */
 	.spotlight-card.is-lit {
 		transform: perspective(900px) rotateX(var(--sc-rx)) rotateY(var(--sc-ry));
+		/* 跟踪指针时缩短过渡，跟手不拖影；离开后恢复 0.45s 柔和回正 */
+		transition-duration: 0.12s;
 	}
 </style>

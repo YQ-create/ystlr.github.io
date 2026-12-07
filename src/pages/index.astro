@@ -85,7 +85,7 @@ const recent: RecentItem[] = [
 				) : (
 					<ol class="lede">
 						{featured.map((p, i) => (
-							<li class="lede-item" data-reveal data-reveal-delay={i * 60}>
+							<li class="lede-item" data-reveal data-reveal-delay={i * 60} data-ac-blur="0" data-ac-distance="18" data-ac-duration="0.55">
 								<a class="lede-link" href={`/blog/${p.id}/`}>
 									<span class="lede-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
 									<div class="lede-body">
@@ -133,13 +133,14 @@ const recent: RecentItem[] = [
 				</header>
 				<div class="kb-grid">
 					{knowledgePreview.map((n, i) => (
-						<a class="kb-card" href={`/knowledge/${n.id}/`} data-reveal data-reveal-delay={i * 60}>
+						<a class="kb-card" href={`/knowledge/${n.id}/`} data-glow data-reveal data-reveal-delay={i * 60} data-ac-blur="0" data-ac-distance="18" data-ac-duration="0.55">
 							<span class="kb-card__top">
 								{n.data.stage && <span class="kb-card__stage">{n.data.stage}</span>}
 								<time><FormattedDate date={n.data.pubDate} /></time>
 							</span>
 							<h3 class="kb-card__title">{n.data.title}</h3>
 							{n.data.description && <p class="kb-card__desc">{n.data.description}</p>}
+							<svg class="kb-card__arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"></path></svg>
 						</a>
 					))}
 				</div>
@@ -174,7 +175,7 @@ const recent: RecentItem[] = [
 					<span class="sec-head__index"><em>05</em> / 关于</span>
 					<h2>关于我</h2>
 				</header>
-				<div class="about-card" data-reveal data-reveal-delay="60">
+				<div class="about-card" data-glow data-reveal data-reveal-delay="60" data-ac-blur="0" data-ac-duration="0.6">
 					<div class="about-card__ava" aria-hidden="true">
 						{PROFILE.avatar ? (
 							<img src={PROFILE.avatar} alt={AUTHOR_NAME} loading="lazy" decoding="async" />
@@ -323,6 +324,12 @@ const recent: RecentItem[] = [
 	.hero-cta:hover {
 		transform: translateY(-2px);
 		box-shadow: 0 16px 34px -14px rgba(var(--accent), 0.7);
+	}
+	.hero-cta svg {
+		transition: transform var(--dur-fast) var(--ease-out);
+	}
+	.hero-cta:hover svg {
+		transform: translateX(3px);
 	}
 	.hero-search {
 		color: rgb(var(--ink));
@@ -553,7 +560,7 @@ const recent: RecentItem[] = [
 		gap: 0.5rem;
 		padding: 1.2rem 1.3rem;
 		border: 1px solid rgb(var(--line-soft));
-		border-radius: var(--r-lg);
+		border-radius: var(--card-radius, var(--r-lg));
 		background: rgba(var(--paper), 0.4);
 		text-decoration: none;
 		color: inherit;
@@ -563,6 +570,20 @@ const recent: RecentItem[] = [
 		transform: translateY(-3px);
 		border-color: rgba(var(--accent), 0.4);
 		background: rgba(var(--paper), 0.72);
+	}
+	/* 悬停右下角浮出的斜箭头：与精选列表、文章列表的箭头语言一致 */
+	.kb-card__arrow {
+		position: absolute;
+		right: 1.1rem;
+		bottom: 1rem;
+		color: rgb(var(--accent));
+		opacity: 0;
+		transform: translate(-5px, 5px);
+		transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+	}
+	.kb-card:hover .kb-card__arrow {
+		opacity: 1;
+		transform: none;
 	}
 	.kb-card__top {
 		display: flex;
@@ -663,7 +684,7 @@ const recent: RecentItem[] = [
 		gap: 1.4rem;
 		padding: 1.5rem 1.6rem;
 		border: 1px solid rgb(var(--line-soft));
-		border-radius: var(--r-xl);
+		border-radius: var(--card-radius, var(--r-lg));
 		background: rgba(var(--paper), 0.4);
 	}
 	.about-card__ava {

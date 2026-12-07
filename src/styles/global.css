@@ -536,6 +536,12 @@ select:focus {
 	border-color: var(--glass-brd);
 }
 
+/* 指针倾斜跟踪中：把过渡缩短到 0.12s，卡片跟手不拖影；
+   离开时类被移除，恢复长过渡，柔和回正。 */
+.is-tilting {
+	transition-duration: 0.12s;
+}
+
 /* 指针跟随的高光（配合 [data-glow]，--mx/--my 由 Motion.astro 写入） */
 [data-glow] {
 	position: relative;

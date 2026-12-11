@@ -5,7 +5,7 @@
 import { SITE_TITLE, SOCIAL_LINKS } from '../consts';
 import MusicPlayer from './MusicPlayer.astro';
 import AppearancePanel from './AppearancePanel.astro';
-import ElectricLogo from './ElectricLogo.astro';
+import NeonLogo from './NeonLogo.astro';
 
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 
@@ -24,8 +24,7 @@ const emailHref = SOCIAL_LINKS.email ?? 'mailto:hello@ystlr.com';
 <header class="site-head" transition:persist="site-head" transition:name="site-header">
 	<div class="head-shell">
 		<a class="head-brand" href="/" aria-label={`${SITE_TITLE} 首页`}>
-			<ElectricLogo size={22} class="head-brand__bolt" />
-			<span class="head-brand__mark">ystlr</span>
+			<NeonLogo text="ystlr" idle="lit" softness={0.3} radius={2.0} heat={0.7} class="head-brand__neon" />
 		</a>
 
 		<nav class="head-nav" aria-label="主导航">
@@ -199,8 +198,7 @@ const emailHref = SOCIAL_LINKS.email ?? 'mailto:hello@ystlr.com';
 	.head-brand {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.55rem;
-		padding: 7px 14px 7px 10px;
+		padding: 6px 14px;
 		border-radius: 999px;
 		color: rgb(var(--ink));
 		text-decoration: none;
@@ -211,12 +209,10 @@ const emailHref = SOCIAL_LINKS.email ?? 'mailto:hello@ystlr.com';
 		box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3);
 		flex: none;
 	}
-	.head-brand__mark {
-		font-family: var(--font-sans), system-ui, sans-serif;
-		font-size: 0.95rem;
-		font-weight: 600;
-		letter-spacing: -0.02em;
-		line-height: 1;
+	/* 尺寸加在子组件根元素上，需 :global 才能命中（Astro scoped 样式无法样式化子组件根） */
+	:global(.head-brand__neon) {
+		width: 100px;
+		height: 34px;
 	}
 
 	/* 主导航 */
@@ -421,8 +417,9 @@ const emailHref = SOCIAL_LINKS.email ?? 'mailto:hello@ystlr.com';
 		.site-head {
 			padding: 0.5rem 0.6rem 0;
 		}
-		.head-brand__mark {
-			font-size: 0.88rem;
+		:global(.head-brand__neon) {
+			width: 84px;
+			height: 29px;
 		}
 		.head-search,
 		.head-tools {

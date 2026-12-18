@@ -49,4 +49,14 @@ const knowledge = defineCollection({
 		}),
 });
 
-export const collections = { blog, knowledge };
+// 动态（说说）：短内容时间线，一条一句话/一段话，可带位置，正文用 Markdown。
+const dynamic = defineCollection({
+	loader: glob({ base: './src/content/dynamic', pattern: '**/*.md' }),
+	schema: () =>
+		z.object({
+			date: z.coerce.date(),
+			location: z.string().optional(),
+		}),
+});
+
+export const collections = { blog, knowledge, dynamic };

@@ -6,6 +6,8 @@ const items = [
 	{ href: '/', label: '首页' },
 	{ href: '/blog', label: '文章' },
 	{ href: '/knowledge', label: '知识库' },
+	{ href: '/moments', label: '动态' },
+	{ href: '/gallery', label: '相册' },
 	{ href: '/discover', label: '发现' },
 	{ href: '/about', label: '关于' },
 ];
@@ -33,20 +35,26 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
 		z-index: 90;
 		display: flex;
 		align-items: center;
-		justify-content: space-around;
 		gap: 2px;
+		overflow-x: auto;
+		scrollbar-width: none;
 		padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
 		border-top: 1px solid rgba(255, 255, 255, 0.08);
 		background: rgba(20, 20, 24, 0.92);
 		backdrop-filter: blur(18px);
 		-webkit-backdrop-filter: blur(18px);
 	}
+	.dock::-webkit-scrollbar {
+		display: none;
+	}
 	.dock__tab {
-		flex: 1;
+		flex: 0 0 auto;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		min-height: 44px;
+		min-width: 56px;
+		padding: 0 0.55rem;
 		border-radius: 10px;
 		color: rgb(var(--muted));
 		font-family: var(--font-sans), system-ui, sans-serif;

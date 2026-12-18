@@ -1,0 +1,123 @@
+---
+// 动态（说说）：短内容时间线，按时间倒序。借鉴 Firefly 的 dynamic 页，风格与站点统一。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import { getCollection } from 'astro:content';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+
+const moments = (await getCollection('dynamic')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<BaseLayout title={`动态 · ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
+	<main class="moments">
+		<header class="page-head" data-reveal>
+			<span class="sec-head__index">MOMENTS / {pad(moments.length)}</span>
+			<h1>动态</h1>
+			<p>零散的日常，一句话记下来。想到什么就写什么。</p>
+		</header>
+
+		{moments.length === 0 ? (
+			<p class="empty-hint">还没有动态，第一条会出现在这里。</p>
+		) : (
+			<ul class="timeline">
+				{moments.map((m, i) => (
+					<li class="moment" data-reveal data-reveal-delay={i * 50}>
+						<span class="moment__dot" aria-hidden="true"></span>
+						<div class="moment__body">
+							<div class="moment__meta">
+								<time><FormattedDate date={m.data.date} /></time>
+								{m.data.location && <span class="moment__loc">{m.data.location}</span>}
+							</div>
+							<div class="moment__content">{m.body}</div>
+						</div>
+					</li>
+				))}
+			</ul>
+		)}
+	</main>
+</BaseLayout>
+
+<style>
+	.moments {
+		width: var(--w-read);
+	}
+	.page-head {
+		padding: 1rem 0 1.8rem;
+	}
+	.page-head h1 {
+		margin: 0.18em 0 0.3em;
+	}
+	.page-head p {
+		margin: 0;
+		color: rgb(var(--muted));
+	}
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		position: relative;
+	}
+	/* 左侧时间轴竖线 */
+	.timeline::before {
+		content: '';
+		position: absolute;
+		left: 5px;
+		top: 8px;
+		bottom: 8px;
+		width: 1px;
+		background: linear-gradient(rgba(var(--accent), 0.5), rgba(var(--line), 0.9));
+	}
+	.moment {
+		position: relative;
+		display: grid;
+		grid-template-columns: 12px minmax(0, 1fr);
+		gap: 1rem;
+		padding: 0.9rem 0 1.1rem;
+	}
+	.moment__dot {
+		position: relative;
+		z-index: 1;
+		width: 11px;
+		height: 11px;
+		margin-top: 6px;
+		border-radius: 50%;
+		background: rgb(var(--bg));
+		border: 2px solid rgb(var(--accent));
+		box-shadow: 0 0 0 3px rgba(var(--accent), 0.12);
+	}
+	.moment__body {
+		min-width: 0;
+	}
+	.moment__meta {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.4rem 0.8rem;
+		margin-bottom: 0.4rem;
+	}
+	.moment__meta time {
+		font-size: 0.8rem;
+		color: rgb(var(--accent));
+		font-variant-numeric: tabular-nums;
+	}
+	.moment__loc {
+		font-size: 0.72rem;
+		color: rgb(var(--muted-light));
+	}
+	.moment__loc::before {
+		content: '· ';
+		color: rgb(var(--muted-light));
+	}
+	.moment__content {
+		font-size: 1rem;
+		line-height: 1.8;
+		color: rgb(var(--ink-soft));
+	}
+	.moment__content :global(p) {
+		margin: 0;
+	}
+	.moment__content :global(a) {
+		color: rgb(var(--accent));
+	}
+</style>

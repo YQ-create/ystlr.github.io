@@ -939,13 +939,14 @@ select:focus {
 	}
 }
 
-/* 视图过渡：整页淡入上浮，页头用同名元素做锚点，不重绘 */
+/* 视图过渡：整页淡入上浮，页头用同名元素做锚点，不重绘。
+   借鉴 Swup 的「上滑 + 淡入」转场：旧页上滑淡出、新页自下方浮入，丝滑有层次。 */
 @media (prefers-reduced-motion: no-preference) {
 	::view-transition-old(root) {
-		animation: vt-fade-out 0.28s var(--ease-out) both;
+		animation: vt-out 0.32s cubic-bezier(0.4, 0, 0.2, 1) both;
 	}
 	::view-transition-new(root) {
-		animation: vt-fade-in 0.42s var(--ease-out) both;
+		animation: vt-in 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 	}
 	::view-transition-old(site-header),
 	::view-transition-new(site-header) {
@@ -953,16 +954,16 @@ select:focus {
 	}
 }
 
-@keyframes vt-fade-out {
+@keyframes vt-out {
 	to {
 		opacity: 0;
-		transform: translateY(-10px) scale(0.995);
+		transform: translateY(-24px) scale(0.985);
 	}
 }
-@keyframes vt-fade-in {
+@keyframes vt-in {
 	from {
 		opacity: 0;
-		transform: translateY(14px);
+		transform: translateY(28px);
 	}
 }
 

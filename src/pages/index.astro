@@ -1,20 +1,19 @@
 ---
-// 首页（内容阅读优先 + 编辑杂志风精修）：
-// 首屏 → 精选文章 → 主题入口 → 知识库精选 → 全站最近更新 → 简短关于我。
-// 去掉图片遮罩标题、逐字破碎、打字机、GitHub 热门等装饰；雨滴仅作首屏轻量签名。
-// 精修：衬线大标题 + 强调色眉题、编号杂志列表、卡片质感、悬停细节。
+// 首页（两栏杂志式改版）：
+// 顶部 banner（雨夜壁纸 + 居中标题 + 诗意副标题轮播）→ 两栏（左文章流 + 右侧边栏 widget）。
+// 保留特色：暖橙强调、雨夜氛围、霓虹 logo、内容优先；借鉴 Fuwari：图文卡片 + 侧边栏 + banner。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Rain from '../components/Rain.astro';
 import { getCollection } from 'astro:content';
-import { AUTHOR_NAME, HERO, PROFILE, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { AUTHOR_NAME, HERO, PROFILE, SITE_DESCRIPTION, SITE_TITLE, SOCIAL_LINKS } from '../consts';
 import discoverData from '../data/discover.json';
 
 const posts = (await getCollection('blog'))
 	.filter((p) => !p.data.draft)
 	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 const pinned = posts.filter((p) => p.data.featured);
-const featured = [...pinned, ...posts.filter((p) => !p.data.featured)].slice(0, 4);
+const featured = [...pinned, ...posts.filter((p) => !p.data.featured)].slice(0, 6);
 
 const notes = (await getCollection('knowledge'))
 	.filter((n) => !n.data.draft)
@@ -30,17 +29,32 @@ for (const n of notes) for (const t of n.data.topics) bump(t);
 for (const l of discoverData.collections.flatMap((g) => g.links)) for (const t of (l as { topics?: string[] }).topics ?? []) bump(t);
 const topics = [...topicCount.entries()]
 	.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hans-CN'))
-	.slice(0, 8)
+	.slice(0, 10)
 	.map(([name, count]) => ({ name, count }));
 
 // 全站最近更新：文章 + 知识合并，按时间倒序
-type RecentItem = { type: '文章' | '知识'; href: string; title: string; date: Date; desc?: string };
+type RecentItem = { type: '文章' | '知识'; href: string; title: string; date: Date };
 const recent: RecentItem[] = [
-	...posts.map((p) => ({ type: '文章' as const, href: `/blog/${p.id}/`, title: p.data.title, date: p.data.pubDate, desc: p.data.description })),
-	...notes.map((n) => ({ type: '知识' as const, href: `/knowledge/${n.id}/`, title: n.data.title, date: n.data.pubDate, desc: n.data.description })),
+	...posts.map((p) => ({ type: '文章' as const, href: `/blog/${p.id}/`, title: p.data.title, date: p.data.pubDate })),
+	...notes.map((n) => ({ type: '知识' as const, href: `/knowledge/${n.id}/`, title: n.data.title, date: n.data.pubDate })),
 ]
 	.sort((a, b) => b.date.valueOf() - a.date.valueOf())
-	.slice(0, 8);
+	.slice(0, 6);
+
+// 站点开始时间（最早文章日期）
+const startedAt = posts.reduce<Date | null>((earliest, p) => {
+	const d = p.data.pubDate;
+	return !earliest || d < earliest ? d : earliest;
+}, null);
+
+// banner 副标题轮播文案（符合站点「记录日常」气质）
+const subtitles = [
+	'把日子过成诗，把故事写成书',
+	'在雨夜里，写下没被说出口的部分',
+	'文字、笔记与思考，慢慢沉淀',
+	'记录平凡，收藏浪漫',
+	'一些想法，一些生活，一些光',
+];
 ---
 
 <BaseLayout title={`${SITE_TITLE} · ${HERO.tagline}`} description={SITE_DESCRIPTION} hero bodyClass="home">
@@ -48,151 +62,200 @@ const recent: RecentItem[] = [
 	<Rain />
 
 	<main class="home">
-		<!-- 首屏 -->
-		<section class="hero">
-			<div class="hero-glow" aria-hidden="true"></div>
-			<p class="hero-kicker">{HERO.role}</p>
-			<h1 class="hero-title">{HERO.title}<span class="hero-title__dot">.</span></h1>
-			<p class="hero-desc">{HERO.tagline2}。</p>
-			<div class="hero-actions">
-				<a class="hero-cta" href="/blog">
-					开始阅读
-					<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"></path></svg>
-				</a>
-				<button class="hero-search" type="button" data-search-open>
-					<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M7 12.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11Zm4-1.5 3 3"></path></svg>
-					搜索全站
-				</button>
-			</div>
-			<div class="hero-meta">
-				<span>共 {posts.length} 篇文章 · {notes.length} 条笔记</span>
-				<span class="hero-meta__hint">向下浏览
-					<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M8 3v9M4.5 8.5 8 12l3.5-3.5"></path></svg>
-				</span>
+		<!-- Banner -->
+		<section class="banner">
+			<div class="banner__inner">
+				<p class="banner-kicker">{HERO.role}</p>
+				<h1 class="banner-title">{HERO.title}<span class="banner-title__dot">.</span></h1>
+				<p class="banner-sub" data-subtitles={JSON.stringify(subtitles)}>{subtitles[0]}</p>
+				<div class="banner-actions">
+					<a class="banner-cta" href="/blog">
+						开始阅读
+						<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"></path></svg>
+					</a>
+					<button class="banner-search" type="button" data-search-open>
+						<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M7 12.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11Zm4-1.5 3 3"></path></svg>
+						搜索全站
+					</button>
+				</div>
+				<p class="banner-meta">共 {posts.length} 篇文章 · {notes.length} 条笔记</p>
 			</div>
 		</section>
 
-		<!-- 01 精选文章 -->
-		<section class="sec" id="articles">
-			<div class="wrap">
-				<header class="sec-head" data-reveal>
-					<span class="sec-head__index"><em>01</em> / 精选文章</span>
-					<h2>最近在写</h2>
-					<a class="sec-head__more" href="/blog">全部文章 →</a>
-				</header>
-				{featured.length === 0 ? (
-					<p class="empty-hint">还没有文章。第一篇文章写好后，会出现在这里。</p>
-				) : (
-					<ol class="lede">
+		<!-- 两栏布局 -->
+		<div class="layout">
+			<div class="content">
+				<!-- 01 精选文章（图文卡片） -->
+				<section class="sec" id="articles">
+					<header class="sec-head" data-reveal>
+						<span class="sec-head__index"><em>01</em> / 精选文章</span>
+						<h2>最近在写</h2>
+						<a class="sec-head__more" href="/blog">全部文章 →</a>
+					</header>
+					<div class="post-grid">
 						{featured.map((p, i) => (
-							<li class="lede-item" data-reveal data-reveal-delay={i * 60} data-ac-blur="0" data-ac-distance="18" data-ac-duration="0.55">
-								<a class="lede-link" href={`/blog/${p.id}/`}>
-									<span class="lede-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-									<div class="lede-body">
-										<h3 class="lede-title">{p.data.title}</h3>
-										{p.data.description && <p class="lede-desc">{p.data.description}</p>}
-										<div class="lede-meta">
-											<time><FormattedDate date={p.data.pubDate} /></time>
-											{p.data.topics.length > 0 && <span class="lede-topics">{p.data.topics.join(' · ')}</span>}
-										</div>
+							<a class="post-card" href={`/blog/${p.id}/`} data-reveal data-reveal-delay={i * 50}>
+								{p.data.heroImage && (
+									<div class="post-card__cover">
+										<img src={p.data.heroImage.src} alt={p.data.title} loading="lazy" decoding="async" width={640} height={400} />
 									</div>
-									<svg class="lede-arrow" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"></path></svg>
+								)}
+								<div class="post-card__body">
+									<h3 class="post-card__title">{p.data.title}</h3>
+									<p class="post-card__desc">{p.data.description}</p>
+									<div class="post-card__meta">
+										<time><FormattedDate date={p.data.pubDate} /></time>
+										{p.data.topics.length > 0 && <span class="post-card__topics">{p.data.topics.join(' · ')}</span>}
+									</div>
+								</div>
+							</a>
+						))}
+					</div>
+				</section>
+
+				<!-- 02 主题入口 -->
+				<section class="sec" id="topics">
+					<header class="sec-head" data-reveal>
+						<span class="sec-head__index"><em>02</em> / 主题</span>
+						<h2>按主题逛</h2>
+					</header>
+					<div class="topic-grid" data-reveal data-reveal-delay="40">
+						{topics.map((t) => (
+							<a class="topic-chip" href={`/topics/${t.name}/`}>
+								<span>{t.name}</span>
+								<em>{t.count}</em>
+							</a>
+						))}
+					</div>
+				</section>
+
+				<!-- 03 知识库精选 -->
+				<section class="sec" id="knowledge">
+					<header class="sec-head" data-reveal>
+						<span class="sec-head__index"><em>03</em> / 知识库</span>
+						<h2>知识精选</h2>
+						<a class="sec-head__more" href="/knowledge">全部知识 →</a>
+					</header>
+					<ul class="kb-list">
+						{knowledgePreview.map((n, i) => (
+							<li data-reveal data-reveal-delay={i * 40}>
+								<a href={`/knowledge/${n.id}/`}>
+									<span class="kb-list__title">{n.data.title}</span>
+									{n.data.stage && <span class="kb-list__stage">{n.data.stage}</span>}
+									<time><FormattedDate date={n.data.pubDate} /></time>
 								</a>
 							</li>
 						))}
-					</ol>
-				)}
-			</div>
-		</section>
+					</ul>
+				</section>
 
-		<!-- 02 主题入口 -->
-		<section class="sec" id="topics">
-			<div class="wrap">
-				<header class="sec-head" data-reveal>
-					<span class="sec-head__index"><em>02</em> / 主题</span>
-					<h2>按主题逛</h2>
-				</header>
-				<div class="topic-grid" data-reveal data-reveal-delay="60">
-					{topics.map((t) => (
-						<a class="topic-chip" href={`/topics/${t.name}/`}>
-							<span>{t.name}</span>
-							<em>{t.count}</em>
-						</a>
-					))}
-				</div>
+				<!-- 04 最近更新 -->
+				<section class="sec" id="recent">
+					<header class="sec-head" data-reveal>
+						<span class="sec-head__index"><em>04</em> / 最近更新</span>
+						<h2>最近更新</h2>
+					</header>
+					<ul class="recent-list">
+						{recent.map((item, i) => (
+							<li data-reveal data-reveal-delay={i * 35}>
+								<a href={item.href}>
+									<span class="recent-list__type">{item.type}</span>
+									<span class="recent-list__title">{item.title}</span>
+									<time><FormattedDate date={item.date} /></time>
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
 			</div>
-		</section>
 
-		<!-- 03 知识库精选 -->
-		<section class="sec" id="knowledge">
-			<div class="wrap">
-				<header class="sec-head" data-reveal>
-					<span class="sec-head__index"><em>03</em> / 知识库</span>
-					<h2>知识精选</h2>
-					<a class="sec-head__more" href="/knowledge">全部知识 →</a>
-				</header>
-				<div class="kb-grid">
-					{knowledgePreview.map((n, i) => (
-						<a class="kb-card" href={`/knowledge/${n.id}/`} data-glow data-reveal data-reveal-delay={i * 60} data-ac-blur="0" data-ac-distance="18" data-ac-duration="0.55">
-							<span class="kb-card__top">
-								{n.data.stage && <span class="kb-card__stage">{n.data.stage}</span>}
-								<time><FormattedDate date={n.data.pubDate} /></time>
-							</span>
-							<h3 class="kb-card__title">{n.data.title}</h3>
-							{n.data.description && <p class="kb-card__desc">{n.data.description}</p>}
-							<svg class="kb-card__arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"></path></svg>
-						</a>
-					))}
-				</div>
-			</div>
-		</section>
-
-		<!-- 04 全站最近更新 -->
-		<section class="sec" id="recent">
-			<div class="wrap">
-				<header class="sec-head" data-reveal>
-					<span class="sec-head__index"><em>04</em> / 最近更新</span>
-					<h2>最近更新</h2>
-				</header>
-				<ul class="recent-list">
-					{recent.map((item, i) => (
-						<li data-reveal data-reveal-delay={i * 40}>
-							<a href={item.href}>
-								<span class="recent-list__type">{item.type}</span>
-								<span class="recent-list__title">{item.title}</span>
-								<time><FormattedDate date={item.date} /></time>
-							</a>
-						</li>
-					))}
-				</ul>
-			</div>
-		</section>
-
-		<!-- 05 简短关于我 -->
-		<section class="sec" id="about">
-			<div class="wrap">
-				<header class="sec-head" data-reveal>
-					<span class="sec-head__index"><em>05</em> / 关于</span>
-					<h2>关于我</h2>
-				</header>
-				<div class="about-card" data-glow data-reveal data-reveal-delay="60" data-ac-blur="0" data-ac-duration="0.6">
-					<div class="about-card__ava" aria-hidden="true">
+			<!-- 侧边栏 widget -->
+			<aside class="sidebar">
+				<div class="widget widget-profile" data-reveal>
+					<div class="widget-profile__ava" aria-hidden="true">
 						{PROFILE.avatar ? (
 							<img src={PROFILE.avatar} alt={AUTHOR_NAME} loading="lazy" decoding="async" />
 						) : (
 							<span>{AUTHOR_NAME.slice(0, 1).toUpperCase()}</span>
 						)}
 					</div>
-					<div class="about-card__body">
-						<h3 class="about-card__name">{AUTHOR_NAME}</h3>
-						<p class="about-card__bio">{PROFILE.bio}</p>
-						<a class="about-card__more" href="/about">了解更多 →</a>
+					<h3 class="widget-profile__name">{AUTHOR_NAME}</h3>
+					<p class="widget-profile__role">{PROFILE.role}</p>
+					<p class="widget-profile__bio">{PROFILE.bio}</p>
+					<div class="widget-profile__social">
+						{SOCIAL_LINKS.github && (
+							<a href={SOCIAL_LINKS.github} target="_blank" rel="noopener" aria-label="GitHub">
+								<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg>
+							</a>
+						)}
+						{SOCIAL_LINKS.email && (
+							<a href={SOCIAL_LINKS.email} aria-label="邮箱">
+								<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M1.5 3h13a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5Zm.7 1 5.68 4.38a.5.5 0 0 0 .64 0L14.1 4H2.2ZM14 5.62 9.62 8.99a1.5 1.5 0 0 1-1.92 0L3 5.62V12h11V5.62Z"></path></svg>
+							</a>
+						)}
 					</div>
 				</div>
-			</div>
-		</section>
+
+				<div class="widget" data-reveal data-reveal-delay="60">
+					<h3 class="widget__title">主题</h3>
+					<div class="widget-topics">
+						{topics.map((t) => (
+							<a href={`/topics/${t.name}/`}><span>{t.name}</span><em>{t.count}</em></a>
+						))}
+					</div>
+				</div>
+
+				<div class="widget" data-reveal data-reveal-delay="80">
+					<h3 class="widget__title">统计</h3>
+					<dl class="widget-stats">
+						<div><dt>文章</dt><dd>{posts.length}</dd></div>
+						<div><dt>知识</dt><dd>{notes.length}</dd></div>
+						{startedAt && <div><dt>始于</dt><dd>{startedAt.getFullYear()}</dd></div>}
+					</dl>
+				</div>
+
+				<div class="widget" data-reveal data-reveal-delay="100">
+					<h3 class="widget__title">站内</h3>
+					<ul class="widget-links">
+						<li><a href="/blog/archive">文章归档</a></li>
+						<li><a href="/discover">发现</a></li>
+						<li><a href="/about">关于</a></li>
+						<li><a href="/rss.xml">RSS 订阅</a></li>
+					</ul>
+				</div>
+			</aside>
+		</div>
 	</main>
 </BaseLayout>
+
+<script>
+	// banner 副标题轮播：淡入淡出，prefers-reduced-motion 下停用。
+	let subtitleWired = false;
+	function initSubtitle() {
+		if (subtitleWired) return;
+		const el = document.querySelector<HTMLElement>('[data-subtitles]');
+		if (!el) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		let list: string[] = [];
+		try { list = JSON.parse(el.dataset.subtitles || '[]'); } catch {}
+		if (list.length <= 1) return;
+		subtitleWired = true;
+		let i = 0;
+		const next = () => {
+			i = (i + 1) % list.length;
+			el.style.opacity = '0';
+			el.style.transform = 'translateY(6px)';
+			setTimeout(() => {
+				el.textContent = list[i];
+				el.style.opacity = '1';
+				el.style.transform = 'none';
+			}, 450);
+		};
+		setInterval(next, 3800);
+	}
+	initSubtitle();
+	document.addEventListener('astro:page-load', initSubtitle);
+</script>
 
 <style>
 	:global(body.home .site-bg) {
@@ -218,90 +281,78 @@ const recent: RecentItem[] = [
 		background-repeat: no-repeat;
 		filter: blur(16px);
 	}
-	/* 壁纸之上垫一层近黑遮罩，保证正文/标题对比度（不遮成死黑，保留雨夜氛围） */
 	.home-bg::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 		background:
-			linear-gradient(180deg, rgba(11, 11, 12, 0.58) 0%, rgba(11, 11, 12, 0.5) 42%, rgba(11, 11, 12, 0.7) 100%);
+			linear-gradient(180deg, rgba(11, 11, 12, 0.62) 0%, rgba(11, 11, 12, 0.52) 40%, rgba(11, 11, 12, 0.72) 100%);
 	}
 
-	/* ── 首屏 ── */
-	.hero {
+	/* ── Banner ── */
+	.banner {
 		position: relative;
 		display: flex;
-		flex-direction: column;
+		align-items: center;
 		justify-content: center;
-		min-height: 92svh;
-		padding: calc(var(--head-h) + 2.5rem) var(--gutter) 3.5rem;
-		max-width: var(--w-wide, 1272px);
-		margin: 0 auto;
+		min-height: 46svh;
+		padding: calc(var(--head-h) + 2rem) var(--gutter) 3rem;
+		text-align: center;
 	}
-	/* 首屏背后的暖橙光晕：静态、极淡，只做氛围不做动效 */
-	.hero-glow {
-		position: absolute;
-		top: -12%;
-		left: -6%;
-		width: min(720px, 70vw);
-		aspect-ratio: 1;
-		z-index: -1;
-		pointer-events: none;
-		border-radius: 50%;
-		background:
-			radial-gradient(circle at 40% 40%, rgba(var(--accent), 0.14), transparent 60%),
-			radial-gradient(circle at 66% 60%, rgba(var(--ochre), 0.08), transparent 58%);
-		filter: blur(70px);
-		-webkit-mask-image: radial-gradient(closest-side circle, #000 20%, transparent 74%);
-		mask-image: radial-gradient(closest-side circle, #000 20%, transparent 74%);
+	.banner__inner {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
 	}
-	.hero-kicker {
+	.banner-kicker {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.65rem;
-		margin: 0 0 1.5rem;
+		margin: 0 0 1.4rem;
 		font-size: 0.76rem;
 		font-weight: 500;
-		letter-spacing: 0.2em;
+		letter-spacing: 0.22em;
 		text-transform: uppercase;
 		color: rgb(var(--muted));
 	}
-	.hero-kicker::before {
+	.banner-kicker::before,
+	.banner-kicker::after {
 		content: '';
-		width: 34px;
+		width: 28px;
 		height: 2px;
 		border-radius: 2px;
 		background: rgb(var(--accent));
 	}
-	.hero-title {
+	.banner-title {
 		margin: 0;
 		font-family: var(--font-display), 'Noto Serif SC', 'Songti SC', STSong, SimSun, Georgia, serif;
-		font-size: clamp(2.7rem, 6.6vw, 4.9rem);
+		font-size: clamp(2.7rem, 6.6vw, 5rem);
 		font-weight: 700;
 		letter-spacing: -0.035em;
-		line-height: 1.04;
+		line-height: 1.05;
 		color: rgb(var(--ink));
 		text-wrap: balance;
 	}
-	.hero-title__dot {
+	.banner-title__dot {
 		color: rgb(var(--accent));
 	}
-	.hero-desc {
-		margin: 1.1rem 0 0;
-		max-width: 40ch;
-		font-size: clamp(1.05rem, 1.7vw, 1.25rem);
-		line-height: 1.75;
+	.banner-sub {
+		margin: 1.2rem 0 0;
+		min-height: 1.6em;
+		font-size: clamp(1rem, 1.8vw, 1.25rem);
+		line-height: 1.6;
 		color: rgb(var(--ink-soft));
+		transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
 	}
-	.hero-actions {
+	.banner-actions {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
+		justify-content: center;
 		gap: 0.85rem;
 		margin-top: 2rem;
 	}
-	.hero-cta,
-	.hero-search {
+	.banner-cta,
+	.banner-search {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.55rem;
@@ -313,76 +364,72 @@ const recent: RecentItem[] = [
 		line-height: 1;
 		text-decoration: none;
 		cursor: pointer;
-		transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+		transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 	}
-	.hero-cta {
+	.banner-cta {
 		color: rgb(11, 11, 12);
 		background: linear-gradient(135deg, rgb(var(--accent-soft)), rgb(var(--accent)));
 		border: 1px solid rgb(var(--accent));
 		box-shadow: 0 10px 26px -12px rgba(var(--accent), 0.55);
 	}
-	.hero-cta:hover {
+	.banner-cta:hover {
 		transform: translateY(-2px);
 		box-shadow: 0 16px 34px -14px rgba(var(--accent), 0.7);
 	}
-	.hero-cta svg {
-		transition: transform var(--dur-fast) var(--ease-out);
-	}
-	.hero-cta:hover svg {
-		transform: translateX(3px);
-	}
-	.hero-search {
+	.banner-search {
 		color: rgb(var(--ink));
 		background: rgba(255, 255, 255, 0.04);
 		border: 1px solid rgba(var(--ink), 0.18);
 		backdrop-filter: blur(10px);
 		-webkit-backdrop-filter: blur(10px);
 	}
-	.hero-search:hover {
+	.banner-search:hover {
 		border-color: rgba(var(--accent), 0.5);
 		color: rgb(var(--accent-soft));
 	}
-	.hero-meta {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		margin-top: 3rem;
-		padding-top: 1.15rem;
-		border-top: 1px solid rgba(var(--ink), 0.12);
+	.banner-meta {
+		margin: 2.2rem 0 0;
 		font-size: 0.8rem;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.06em;
 		color: rgb(var(--muted));
 		font-variant-numeric: tabular-nums;
 	}
-	.hero-meta__hint {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
+
+	/* ── 两栏布局 ── */
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 300px;
+		gap: clamp(1.5rem, 3.5vw, 3rem);
+		align-items: start;
+		width: 100%;
+		max-width: var(--w-wide, 1272px);
+		margin: 0 auto;
+		padding: clamp(1rem, 2vw, 2rem) var(--gutter) 2rem;
+	}
+	.content {
+		min-width: 0;
 	}
 
 	/* ── 区块通用 ── */
 	.sec {
 		position: relative;
-		padding: clamp(2.8rem, 6.5vw, 4.8rem) 0;
+		padding: clamp(1.8rem, 4vw, 3rem) 0;
 		border-top: 1px solid rgb(var(--line-soft));
 	}
-	.wrap {
-		width: 100%;
-		max-width: var(--w-wide, 1272px);
-		margin: 0 auto;
-		padding: 0 var(--gutter);
+	.sec:first-child {
+		border-top: none;
+		padding-top: 0;
 	}
 	.sec-head {
 		display: flex;
 		align-items: flex-end;
 		justify-content: space-between;
 		gap: 1rem;
-		margin-bottom: 1.6rem;
+		margin-bottom: 1.3rem;
 	}
 	.sec-head__index {
 		display: block;
-		margin-bottom: 0.55rem;
+		margin-bottom: 0.5rem;
 		font-size: 0.72rem;
 		font-weight: 500;
 		letter-spacing: 0.16em;
@@ -397,7 +444,7 @@ const recent: RecentItem[] = [
 	}
 	.sec-head h2 {
 		margin: 0;
-		font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+		font-size: clamp(1.4rem, 2.6vw, 1.9rem);
 		font-weight: 700;
 		letter-spacing: -0.025em;
 		line-height: 1;
@@ -415,64 +462,65 @@ const recent: RecentItem[] = [
 	.sec-head__more:hover {
 		color: rgb(var(--accent));
 	}
-	.empty-hint {
-		color: rgb(var(--muted));
-	}
 
-	/* ── 精选文章：编号杂志列表 ── */
-	.lede {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.lede-item {
-		border-top: 1px solid rgb(var(--line-soft));
-	}
-	.lede-item:first-child {
-		border-top: none;
-	}
-	.lede-link {
+	/* ── 图文卡片 ── */
+	.post-grid {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		align-items: start;
-		gap: 1.4rem;
-		padding: 1.45rem 0.6rem;
-		border-radius: var(--r-md);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+	}
+	.post-card {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border: 1px solid rgb(var(--line-soft));
+		border-radius: var(--r-lg);
+		background: rgba(var(--paper), 0.5);
 		text-decoration: none;
 		color: inherit;
-		transition: background-color var(--dur-fast) var(--ease-out);
+		transition: transform var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
 	}
-	.lede-link:hover {
-		background: rgba(var(--paper), 0.55);
+	.post-card:hover {
+		transform: translateY(-3px);
+		border-color: rgba(var(--accent), 0.4);
+		background: rgba(var(--paper), 0.75);
 	}
-	.lede-num {
-		padding-top: 0.22em;
-		font-family: var(--font-display), 'Noto Serif SC', 'Songti SC', Georgia, serif;
-		font-size: 1.05rem;
-		font-weight: 600;
-		color: rgb(var(--accent));
-		font-variant-numeric: tabular-nums;
-		opacity: 0.9;
+	.post-card__cover {
+		aspect-ratio: 16 / 10;
+		overflow: hidden;
 	}
-	.lede-body {
-		min-width: 0;
+	.post-card__cover img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: 0;
+		transition: transform 0.6s var(--ease-out);
 	}
-	.lede-title {
+	.post-card:hover .post-card__cover img {
+		transform: scale(1.04);
+	}
+	.post-card__body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		padding: 1rem 1.1rem 1.1rem;
+	}
+	.post-card__title {
 		margin: 0;
-		font-size: clamp(1.18rem, 2vw, 1.48rem);
+		font-size: 1.08rem;
 		font-weight: 700;
-		line-height: 1.35;
+		line-height: 1.4;
 		color: rgb(var(--ink));
 		transition: color var(--dur-fast) var(--ease-out);
 	}
-	.lede-link:hover .lede-title {
+	.post-card:hover .post-card__title {
 		color: rgb(var(--accent));
 	}
-	.lede-desc {
-		margin: 0.4rem 0 0;
-		max-width: 62ch;
-		font-size: 0.9rem;
-		line-height: 1.68;
+	.post-card__desc {
+		margin: 0;
+		font-size: 0.86rem;
+		line-height: 1.65;
 		color: rgb(var(--muted));
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
@@ -480,29 +528,17 @@ const recent: RecentItem[] = [
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}
-	.lede-meta {
+	.post-card__meta {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.4rem 0.8rem;
-		margin-top: 0.55rem;
-		font-size: 0.76rem;
-		letter-spacing: 0.02em;
+		gap: 0.4rem 0.7rem;
+		margin-top: 0.35rem;
+		font-size: 0.74rem;
 		color: rgb(var(--muted-light));
 	}
-	.lede-topics {
+	.post-card__topics {
 		color: rgb(var(--accent-deep));
-	}
-	.lede-arrow {
-		margin-top: 0.4em;
-		color: rgb(var(--accent));
-		opacity: 0;
-		transform: translateX(-6px);
-		transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-	}
-	.lede-link:hover .lede-arrow {
-		opacity: 1;
-		transform: none;
 	}
 
 	/* ── 主题入口 ── */
@@ -515,27 +551,19 @@ const recent: RecentItem[] = [
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.55rem 1.05rem;
+		padding: 0.5rem 1rem;
 		border: 1px solid rgb(var(--line));
 		border-radius: 999px;
-		font-size: 0.9rem;
+		font-size: 0.88rem;
 		color: rgb(var(--ink-soft));
 		text-decoration: none;
 		transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 	}
 	.topic-chip em {
-		display: inline-grid;
-		place-items: center;
-		min-width: 20px;
-		height: 20px;
-		padding: 0 0.4rem;
-		border-radius: 999px;
 		font-style: normal;
 		font-size: 0.7rem;
 		color: rgb(var(--muted));
-		background: rgba(var(--ink), 0.06);
 		font-variant-numeric: tabular-nums;
-		transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 	}
 	.topic-chip:hover {
 		color: rgb(11, 11, 12);
@@ -545,90 +573,59 @@ const recent: RecentItem[] = [
 	}
 	.topic-chip:hover em {
 		color: rgb(11, 11, 12);
-		background: rgba(0, 0, 0, 0.14);
 	}
 
-	/* ── 知识库精选：卡片 ── */
-	.kb-grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.9rem;
+	/* ── 知识精选 ── */
+	.kb-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
 	}
-	.kb-card {
+	.kb-list li {
+		border-bottom: 1px solid rgb(var(--line-soft));
+	}
+	.kb-list li:last-child {
+		border-bottom: none;
+	}
+	.kb-list a {
 		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		padding: 1.2rem 1.3rem;
-		border: 1px solid rgb(var(--line-soft));
-		border-radius: var(--card-radius, var(--r-lg));
-		background: rgba(var(--paper), 0.4);
+		align-items: baseline;
+		gap: 0.6rem;
+		padding: 0.72rem 0.3rem;
+		border-radius: 8px;
 		text-decoration: none;
 		color: inherit;
-		transition: transform var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+		transition: background-color var(--dur-fast) var(--ease-out);
 	}
-	.kb-card:hover {
-		transform: translateY(-3px);
-		border-color: rgba(var(--accent), 0.4);
-		background: rgba(var(--paper), 0.72);
+	.kb-list a:hover {
+		background: rgba(var(--paper), 0.5);
 	}
-	/* 悬停右下角浮出的斜箭头：与精选列表、文章列表的箭头语言一致 */
-	.kb-card__arrow {
-		position: absolute;
-		right: 1.1rem;
-		bottom: 1rem;
+	.kb-list__title {
+		font-size: 0.96rem;
+		font-weight: 500;
+		color: rgb(var(--ink));
+		transition: color var(--dur-fast) var(--ease-out);
+	}
+	.kb-list a:hover .kb-list__title {
 		color: rgb(var(--accent));
-		opacity: 0;
-		transform: translate(-5px, 5px);
-		transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 	}
-	.kb-card:hover .kb-card__arrow {
-		opacity: 1;
-		transform: none;
-	}
-	.kb-card__top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.6rem;
-	}
-	.kb-card__stage {
+	.kb-list__stage {
 		font-size: 0.68rem;
-		padding: 0.12rem 0.55rem;
-		border: 1px solid rgba(var(--accent), 0.3);
+		padding: 0.08rem 0.5rem;
+		border: 1px solid rgb(var(--line));
 		border-radius: 999px;
-		color: rgb(var(--accent-deep));
+		color: rgb(var(--muted));
 		white-space: nowrap;
 	}
-	.kb-card time {
+	.kb-list time {
+		margin-left: auto;
 		font-size: 0.74rem;
 		color: rgb(var(--muted));
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
-	.kb-card__title {
-		margin: 0;
-		font-size: 1.08rem;
-		font-weight: 700;
-		line-height: 1.4;
-		color: rgb(var(--ink));
-		transition: color var(--dur-fast) var(--ease-out);
-	}
-	.kb-card:hover .kb-card__title {
-		color: rgb(var(--accent));
-	}
-	.kb-card__desc {
-		margin: 0;
-		font-size: 0.86rem;
-		line-height: 1.65;
-		color: rgb(var(--muted));
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
 
-	/* ── 最近更新：时间线 ── */
+	/* ── 最近更新 ── */
 	.recent-list {
 		list-style: none;
 		margin: 0;
@@ -644,7 +641,7 @@ const recent: RecentItem[] = [
 		display: flex;
 		align-items: baseline;
 		gap: 0.7rem;
-		padding: 0.72rem 0.4rem;
+		padding: 0.65rem 0.3rem;
 		border-radius: 8px;
 		text-decoration: none;
 		color: inherit;
@@ -662,7 +659,7 @@ const recent: RecentItem[] = [
 		color: rgb(var(--muted));
 	}
 	.recent-list__title {
-		font-size: 0.95rem;
+		font-size: 0.92rem;
 		color: rgb(var(--ink));
 		transition: color var(--dur-fast) var(--ease-out);
 	}
@@ -671,111 +668,223 @@ const recent: RecentItem[] = [
 	}
 	.recent-list time {
 		margin-left: auto;
-		font-size: 0.76rem;
+		font-size: 0.74rem;
 		color: rgb(var(--muted));
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 
-	/* ── 关于我：头像卡片 ── */
-	.about-card {
+	/* ── 侧边栏 widget ── */
+	.sidebar {
 		display: flex;
-		align-items: center;
-		gap: 1.4rem;
-		padding: 1.5rem 1.6rem;
-		border: 1px solid rgb(var(--line-soft));
-		border-radius: var(--card-radius, var(--r-lg));
-		background: rgba(var(--paper), 0.4);
+		flex-direction: column;
+		gap: 1rem;
+		position: sticky;
+		top: calc(var(--head-h) + 1rem);
 	}
-	.about-card__ava {
-		flex: none;
-		width: 68px;
-		height: 68px;
-		border-radius: 16px;
+	.widget {
+		padding: 1.1rem 1.2rem;
+		border: 1px solid rgb(var(--line-soft));
+		border-radius: var(--r-lg);
+		background: rgba(var(--paper), 0.5);
+	}
+	.widget__title {
+		margin: 0 0 0.8rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: rgb(var(--muted));
+	}
+	.widget-profile {
+		text-align: center;
+	}
+	.widget-profile__ava {
+		width: 72px;
+		height: 72px;
+		margin: 0 auto 0.7rem;
+		border-radius: 18px;
+		overflow: hidden;
 		display: grid;
 		place-items: center;
-		overflow: hidden;
-		font-size: 1.3rem;
+		font-size: 1.5rem;
 		font-weight: 800;
 		color: #fff;
 		background:
 			radial-gradient(120% 90% at 30% 20%, rgba(var(--accent), 0.5), transparent 60%),
 			linear-gradient(160deg, rgba(var(--ochre), 0.4), rgba(var(--sage), 0.3));
 	}
-	.about-card__ava img {
+	.widget-profile__ava img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
 		display: block;
 	}
-	.about-card__body {
-		min-width: 0;
-	}
-	.about-card__name {
-		margin: 0 0 0.25rem;
-		font-size: 1.15rem;
+	.widget-profile__name {
+		margin: 0 0 0.15rem;
+		font-size: 1.1rem;
 		font-weight: 700;
 	}
-	.about-card__bio {
+	.widget-profile__role {
+		margin: 0 0 0.6rem;
+		font-size: 0.72rem;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: rgb(var(--muted-light));
+	}
+	.widget-profile__bio {
 		margin: 0;
-		max-width: 56ch;
-		font-size: 0.92rem;
+		font-size: 0.84rem;
 		line-height: 1.7;
 		color: rgb(var(--muted));
 	}
-	.about-card__more {
-		display: inline-block;
-		margin-top: 0.7rem;
-		font-size: 0.84rem;
-		color: rgb(var(--accent));
-		text-decoration: none;
+	.widget-profile__social {
+		display: flex;
+		justify-content: center;
+		gap: 0.5rem;
+		margin-top: 0.9rem;
 	}
-	.about-card__more:hover {
-		color: rgb(var(--accent-soft));
+	.widget-profile__social a {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		color: rgb(var(--muted));
+		text-decoration: none;
+		background: var(--chip-bg);
+		border: 1px solid var(--glass-brd-dim);
+		transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+	}
+	.widget-profile__social a:hover {
+		color: rgb(var(--accent));
+		background: var(--chip-bg-strong);
+		transform: translateY(-2px);
+	}
+	.widget-topics {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+	}
+	.widget-topics a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.32rem 0.8rem;
+		border: 1px solid rgb(var(--line));
+		border-radius: 999px;
+		font-size: 0.8rem;
+		color: rgb(var(--ink-soft));
+		text-decoration: none;
+		transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+	}
+	.widget-topics a em {
+		font-style: normal;
+		font-size: 0.68rem;
+		color: rgb(var(--muted));
+	}
+	.widget-topics a:hover {
+		color: rgb(var(--accent));
+		border-color: rgba(var(--accent), 0.5);
+	}
+	.widget-stats {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5rem;
+		margin: 0;
+	}
+	.widget-stats div {
+		text-align: center;
+		padding: 0.55rem 0.3rem;
+		border-radius: 10px;
+		background: var(--chip-bg-dim);
+	}
+	.widget-stats dt {
+		font-size: 0.68rem;
+		letter-spacing: 0.08em;
+		color: rgb(var(--muted-light));
+	}
+	.widget-stats dd {
+		margin: 0.2rem 0 0;
+		font-size: 1.15rem;
+		font-weight: 700;
+		color: rgb(var(--accent));
+		font-variant-numeric: tabular-nums;
+	}
+	.widget-links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.widget-links li {
+		border-bottom: 1px dashed rgba(var(--line), 0.9);
+	}
+	.widget-links li:last-child {
+		border-bottom: none;
+	}
+	.widget-links a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.55rem 0;
+		font-size: 0.86rem;
+		color: rgb(var(--ink-soft));
+		text-decoration: none;
+		transition: color var(--dur-fast) var(--ease-out);
+	}
+	.widget-links a::after {
+		content: '→';
+		color: rgb(var(--muted-light));
+		transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+	}
+	.widget-links a:hover {
+		color: rgb(var(--accent));
+	}
+	.widget-links a:hover::after {
+		color: rgb(var(--accent));
+		transform: translateX(3px);
 	}
 
 	/* ── 响应式 ── */
-	@media (max-width: 760px) {
-		.hero {
-			min-height: 86svh;
-			padding-top: calc(var(--head-h) + 2rem);
-		}
-		.hero-meta {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0.4rem;
-		}
-		.lede-link {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 0.2rem;
-			padding: 1.1rem 0.3rem;
-		}
-		.lede-num {
-			display: none;
-		}
-		.lede-arrow {
-			display: none;
-		}
-		.kb-grid {
+	@media (max-width: 900px) {
+		.layout {
 			grid-template-columns: 1fr;
 		}
-		.about-card {
-			flex-direction: column;
-			align-items: flex-start;
+		.sidebar {
+			position: static;
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-		.recent-list a {
+		.widget-profile {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (max-width: 640px) {
+		.banner {
+			min-height: 60svh;
+			padding-top: calc(var(--head-h) + 1.5rem);
+		}
+		.post-grid {
+			grid-template-columns: 1fr;
+		}
+		.sidebar {
+			grid-template-columns: 1fr;
+		}
+		.recent-list a,
+		.kb-list a {
 			flex-wrap: wrap;
 			gap: 0.25rem 0.7rem;
 		}
-		.recent-list time {
+		.recent-list time,
+		.kb-list time {
 			margin-left: 0;
 			width: 100%;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.hero-glow {
-			animation: none;
+		.post-card__cover img {
+			transition: none;
 		}
 	}
 </style>

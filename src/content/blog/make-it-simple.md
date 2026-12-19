@@ -2,7 +2,7 @@
 title: '把这里变简单'
 description: '删掉多余的东西，留下雨声和安静。这个网站终于长成了我想要的样子。'
 pubDate: 2026-11-21
-heroImage: ../../assets/rainy/rain-01.png
+heroImage: ../../assets/rainy/rain-01.jpg
 tags: ['日常', '写作', '网站']
 topics: ['日常', '写作', '网站']
 featured: true

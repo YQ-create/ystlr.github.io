@@ -7,11 +7,11 @@ import type { ImageMetadata } from 'astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 // 读取所有雨天照片作为相册内容
-const rawImages = import.meta.glob<{ default: ImageMetadata }>('../assets/rainy/*.png', { eager: true });
+const rawImages = import.meta.glob<{ default: ImageMetadata }>('../assets/rainy/*.jpg', { eager: true });
 const images = await Promise.all(
 	Object.entries(rawImages).map(async ([path, mod], i) => {
 		const optimized = await getImage({ src: mod.default, width: 720, format: 'webp' });
-		const name = path.split('/').pop()?.replace(/\.png$/, '') ?? `photo-${i + 1}`;
+		const name = path.split('/').pop()?.replace(/\.jpg$/, '') ?? `photo-${i + 1}`;
 		return { src: optimized.src, alt: `雨天照片 ${name}` };
 	}),
 );

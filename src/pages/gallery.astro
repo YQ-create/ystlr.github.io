@@ -1,41 +1,100 @@
 ---
-// 相册：图片墙。借鉴 Firefly 的 gallery 页，风格与站点统一。
-// 初始内容用 src/assets/rainy/ 的雨天照片，可自行替换图片。
+// 相册：按时间线展示。照片按日期倒序分组，同一天的多张并排。
+// 日期与图注统一在 src/data/gallery.json 维护（键为文件名去扩展名）。
+// 直接往 src/assets/rainy/ 丢新图也会显示，只是归入「未标注时间」兜底。
 import BaseLayout from '../layouts/BaseLayout.astro';
+import FormattedDate from '../components/FormattedDate.astro';
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import galleryData from '../data/gallery.json';
 
-// 读取所有雨天照片作为相册内容
+type GalleryPhoto = { file: string; date?: string; title?: string };
+type Entry = { src: string; date: Date | null; title: string };
+type Group = { date: Date | null; photos: { src: string; title: string }[] };
+
+// 读取所有雨天照片，按文件名（去扩展名）建立映射
 const rawImages = import.meta.glob<{ default: ImageMetadata }>('../assets/rainy/*.jpg', { eager: true });
-const images = await Promise.all(
-	Object.entries(rawImages).map(async ([path, mod], i) => {
-		const optimized = await getImage({ src: mod.default, width: 720, format: 'webp' });
-		const name = path.split('/').pop()?.replace(/\.jpg$/, '') ?? `photo-${i + 1}`;
-		return { src: optimized.src, alt: `雨天照片 ${name}` };
-	}),
-);
+const imgMap = new Map<string, string>();
+for (const [path, mod] of Object.entries(rawImages)) {
+	const name = path.split('/').pop()?.replace(/\.jpg$/, '') ?? '';
+	const optimized = await getImage({ src: mod.default, width: 960, format: 'webp' });
+	imgMap.set(name, optimized.src);
+}
+
+// 合并：json 里的照片（带日期/图注）优先，未登记的图归入兜底
+const referenced = new Set<string>();
+const entries: Entry[] = [];
+for (const m of (galleryData.photos ?? []) as GalleryPhoto[]) {
+	const src = imgMap.get(m.file);
+	if (!src) continue;
+	referenced.add(m.file);
+	entries.push({
+		src,
+		date: m.date ? new Date(`${m.date}T00:00:00Z`) : null,
+		title: m.title ?? '',
+	});
+}
+for (const [name, src] of imgMap) {
+	if (!referenced.has(name)) entries.push({ src, date: null, title: '' });
+}
+
+// 有日期的按日期倒序在前；无日期的靠后（保持读取顺序）
+entries.sort((a, b) => {
+	if (a.date && b.date) return b.date.valueOf() - a.date.valueOf();
+	if (a.date) return -1;
+	if (b.date) return 1;
+	return 0;
+});
+
+// 按日期分组（无日期合并为一组「未标注时间」）
+const groups: Group[] = [];
+for (const e of entries) {
+	const last = groups[groups.length - 1];
+	const sameDate =
+		(last?.date === null && e.date === null) ||
+		(last && last.date && e.date && last.date.valueOf() === e.date.valueOf());
+	if (last && sameDate) {
+		last.photos.push({ src: e.src, title: e.title });
+	} else {
+		groups.push({ date: e.date, photos: [{ src: e.src, title: e.title }] });
+	}
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <BaseLayout title={`相册 · ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
 	<main class="gallery">
 		<header class="page-head" data-reveal>
-			<span class="sec-head__index">GALLERY / {pad(images.length)}</span>
+			<span class="sec-head__index">GALLERY / {pad(entries.length)}</span>
 			<h1>相册</h1>
-			<p>拍下的一些瞬间，收在这里慢慢看。</p>
+			<p>拍下的一些瞬间，收在这里，按时间慢慢往回看。</p>
 		</header>
 
-		{images.length === 0 ? (
+		{entries.length === 0 ? (
 			<p class="empty-hint">还没有照片。把图片放进 src/assets/rainy/ 即可在这里展示。</p>
 		) : (
-			<div class="gallery-grid">
-				{images.map((img, i) => (
-					<figure class="photo" data-reveal data-reveal-delay={(i % 3) * 60}>
-						<img src={img.src} alt={img.alt} loading="lazy" decoding="async" width={720} height={480} />
-					</figure>
+			<ul class="timeline">
+				{groups.map((g) => (
+					<li class="tl-group" data-reveal>
+						<span class="tl-dot" aria-hidden="true"></span>
+						<div class="tl-body">
+							<div class="tl-date">
+								{g.date ? <FormattedDate date={g.date} /> : <span>未标注时间</span>}
+							</div>
+							<div class:list={['tl-photos', g.photos.length === 1 && 'tl-photos--single']}>
+								{g.photos.map((p) => (
+									<figure class="photo">
+										<img src={p.src} alt={p.title || '照片'} loading="lazy" decoding="async" />
+										{p.title && <figcaption>{p.title}</figcaption>}
+									</figure>
+								))}
+							</div>
+						</div>
+					</li>
 				))}
-			</div>
+			</ul>
 		)}
 	</main>
 </BaseLayout>
@@ -54,18 +113,68 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		margin: 0;
 		color: rgb(var(--muted));
 	}
-	.gallery-grid {
+	/* 时间轴：与动态页同一套竖线 + 圆点视觉 */
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		position: relative;
+	}
+	.timeline::before {
+		content: '';
+		position: absolute;
+		left: 5px;
+		top: 8px;
+		bottom: 8px;
+		width: 1px;
+		background: linear-gradient(rgba(var(--accent), 0.5), rgba(var(--line), 0.9));
+	}
+	.tl-group {
+		position: relative;
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: 12px minmax(0, 1fr);
+		gap: 1rem;
+		padding: 0.4rem 0 1.6rem;
+	}
+	.tl-dot {
+		position: relative;
+		z-index: 1;
+		width: 11px;
+		height: 11px;
+		margin-top: 6px;
+		border-radius: 50%;
+		background: rgb(var(--bg));
+		border: 2px solid rgb(var(--accent));
+		box-shadow: 0 0 0 3px rgba(var(--accent), 0.12);
+	}
+	.tl-body {
+		min-width: 0;
+	}
+	.tl-date {
+		margin-bottom: 0.8rem;
+	}
+	.tl-date time,
+	.tl-date span {
+		font-size: 0.82rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		color: rgb(var(--accent));
+		font-variant-numeric: tabular-nums;
+	}
+	.tl-photos {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.9rem;
 	}
+	/* 单张的那天，卡片窄一点、靠左，更像一条流 */
+	.tl-photos--single {
+		grid-template-columns: minmax(0, 620px);
+	}
 	.photo {
-		position: relative;
 		margin: 0;
 		overflow: hidden;
 		border-radius: var(--r-lg);
 		border: 1px solid rgb(var(--line-soft));
-		aspect-ratio: 4 / 5;
 		background: rgba(var(--paper), 0.4);
 	}
 	.photo img {
@@ -73,19 +182,24 @@ const pad = (n: number) => String(n).padStart(2, '0');
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		aspect-ratio: 4 / 3;
 		border-radius: 0;
 		transition: transform 0.6s var(--ease-out);
 	}
 	.photo:hover img {
-		transform: scale(1.05);
+		transform: scale(1.04);
+	}
+	.photo figcaption {
+		padding: 0.6rem 0.85rem;
+		font-size: 0.8rem;
+		line-height: 1.55;
+		color: rgb(var(--muted));
 	}
 	@media (max-width: 720px) {
-		.gallery-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+		.tl-photos {
+			grid-template-columns: 1fr;
 		}
-	}
-	@media (max-width: 420px) {
-		.gallery-grid {
+		.tl-photos--single {
 			grid-template-columns: 1fr;
 		}
 	}

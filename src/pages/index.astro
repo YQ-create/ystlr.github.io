@@ -1,7 +1,7 @@
 ---
-// 首页（两栏杂志式改版）：
-// 顶部 banner（雨夜壁纸 + 居中标题 + 诗意副标题轮播）→ 两栏（左文章流 + 右侧边栏 widget）。
-// 保留特色：暖橙强调、雨夜氛围、霓虹 logo、内容优先；借鉴 Fuwari：图文卡片 + 侧边栏 + banner。
+// 首页：全屏视频 Hero（雨夜车窗）→ 下滑进入内容区。
+// 内容区顺序：最近更新（首要）→ 主题 → 知识精选 → 精选文章（降级弱化）。
+// 保留特色：暖橙强调、雨夜氛围、霓虹 logo、雨滴动效、玻璃卡片。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Rain from '../components/Rain.astro';
@@ -47,69 +47,44 @@ const startedAt = posts.reduce<Date | null>((earliest, p) => {
 	return !earliest || d < earliest ? d : earliest;
 }, null);
 
-// banner 副标题轮播文案（符合站点「记录日常」气质）
-const subtitles = [
-	'把日子过成诗，把故事写成书',
-	'在雨夜里，写下没被说出口的部分',
-	'文字、笔记与思考，慢慢沉淀',
-	'记录平凡，收藏浪漫',
-	'一些想法，一些生活，一些光',
-];
 ---
 
 <BaseLayout title={`${SITE_TITLE} · ${HERO.tagline}`} description={SITE_DESCRIPTION} hero bodyClass="home">
 	<Rain />
 
 	<main class="home">
-		<!-- Banner -->
-		<section class="banner">
-			<div class="banner__inner">
-				<p class="banner-kicker">{HERO.role}</p>
-				<h1 class="banner-title">{HERO.title}<span class="banner-title__dot">.</span></h1>
-				<p class="banner-sub" data-subtitles={JSON.stringify(subtitles)}>{subtitles[0]}</p>
-				<div class="banner-actions">
-					<a class="banner-cta" href="/blog">
-						开始阅读
-						<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"></path></svg>
-					</a>
-					<button class="banner-search" type="button" data-search-open>
-						<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M7 12.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11Zm4-1.5 3 3"></path></svg>
-						搜索全站
-					</button>
-				</div>
-				<p class="banner-meta">共 {posts.length} 篇文章 · {notes.length} 条笔记</p>
-			</div>
+		<!-- 全屏视频 Hero -->
+		<section class="video-hero" aria-label="首页雨夜视频">
+			<video class="video-hero__media" autoplay muted loop playsinline preload="auto" poster="/wallpaper.jpg" aria-hidden="true">
+				<source src="/videos/hero-rain.mp4" type="video/mp4" />
+			</video>
+			<div class="video-hero__veil" aria-hidden="true"></div>
+			<a class="video-hero__scroll" href="#recent">
+				<span>下滑查看</span>
+				<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 6l5 5 5-5"></path></svg>
+			</a>
 		</section>
 
 		<!-- 两栏布局 -->
 		<div class="layout">
 			<div class="content">
-				<!-- 01 精选文章（图文卡片） -->
-				<section class="sec" id="articles">
+				<!-- 01 最近更新（首要） -->
+				<section class="sec" id="recent">
 					<header class="sec-head" data-reveal>
-						<span class="sec-head__index"><em>01</em> / 精选文章</span>
-						<h2>最近在写</h2>
-						<a class="sec-head__more" href="/blog">全部文章 →</a>
+						<span class="sec-head__index"><em>01</em> / 最近更新</span>
+						<h2>最近更新</h2>
 					</header>
-					<div class="post-grid">
-						{featured.map((p, i) => (
-							<a class="post-card" href={`/blog/${p.id}/`} data-reveal data-reveal-delay={i * 50}>
-								{p.data.heroImage && (
-									<div class="post-card__cover">
-										<img src={p.data.heroImage.src} alt={p.data.title} loading="lazy" decoding="async" width={640} height={400} />
-									</div>
-								)}
-								<div class="post-card__body">
-									<h3 class="post-card__title">{p.data.title}</h3>
-									<p class="post-card__desc">{p.data.description}</p>
-									<div class="post-card__meta">
-										<time><FormattedDate date={p.data.pubDate} /></time>
-										{p.data.topics.length > 0 && <span class="post-card__topics">{p.data.topics.join(' · ')}</span>}
-									</div>
-								</div>
-							</a>
+					<ul class="recent-list">
+						{recent.map((item, i) => (
+							<li data-reveal data-reveal-delay={i * 35}>
+								<a href={item.href}>
+									<span class="recent-list__type">{item.type}</span>
+									<span class="recent-list__title">{item.title}</span>
+									<time><FormattedDate date={item.date} /></time>
+								</a>
+							</li>
 						))}
-					</div>
+					</ul>
 				</section>
 
 				<!-- 02 主题入口 -->
@@ -148,23 +123,32 @@ const subtitles = [
 					</ul>
 				</section>
 
-				<!-- 04 最近更新 -->
-				<section class="sec" id="recent">
+				<!-- 04 精选文章（降级弱化，不再那么抢眼） -->
+				<section class="sec" id="articles">
 					<header class="sec-head" data-reveal>
-						<span class="sec-head__index"><em>04</em> / 最近更新</span>
-						<h2>最近更新</h2>
+						<span class="sec-head__index"><em>04</em> / 精选文章</span>
+						<h2>最近在写</h2>
+						<a class="sec-head__more" href="/blog">全部文章 →</a>
 					</header>
-					<ul class="recent-list">
-						{recent.map((item, i) => (
-							<li data-reveal data-reveal-delay={i * 35}>
-								<a href={item.href}>
-									<span class="recent-list__type">{item.type}</span>
-									<span class="recent-list__title">{item.title}</span>
-									<time><FormattedDate date={item.date} /></time>
-								</a>
-							</li>
+					<div class="post-grid">
+						{featured.map((p, i) => (
+							<a class="post-card" href={`/blog/${p.id}/`} data-reveal data-reveal-delay={i * 50} data-spotlight>
+								{p.data.heroImage && (
+									<div class="post-card__cover">
+										<img src={p.data.heroImage.src} alt={p.data.title} loading="lazy" decoding="async" width={640} height={400} />
+									</div>
+								)}
+								<div class="post-card__body">
+									<h3 class="post-card__title">{p.data.title}</h3>
+									<p class="post-card__desc">{p.data.description}</p>
+									<div class="post-card__meta">
+										<time><FormattedDate date={p.data.pubDate} /></time>
+										{p.data.topics.length > 0 && <span class="post-card__topics">{p.data.topics.join(' · ')}</span>}
+									</div>
+								</div>
+							</a>
 						))}
-					</ul>
+					</div>
 				</section>
 			</div>
 
@@ -230,32 +214,28 @@ const subtitles = [
 </BaseLayout>
 
 <script>
-	// banner 副标题轮播：淡入淡出，prefers-reduced-motion 下停用。
-	let subtitleWired = false;
-	function initSubtitle() {
-		if (subtitleWired) return;
-		const el = document.querySelector<HTMLElement>('[data-subtitles]');
-		if (!el) return;
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		let list: string[] = [];
-		try { list = JSON.parse(el.dataset.subtitles || '[]'); } catch {}
-		if (list.length <= 1) return;
-		subtitleWired = true;
-		let i = 0;
-		const next = () => {
-			i = (i + 1) % list.length;
-			el.style.opacity = '0';
-			el.style.transform = 'translateY(6px)';
-			setTimeout(() => {
-				el.textContent = list[i];
-				el.style.opacity = '1';
-				el.style.transform = 'none';
-			}, 450);
-		};
-		setInterval(next, 3800);
+	// 卡片跟随光：给 [data-spotlight] 的卡片挂指针光斑（无 React，仅指针精细设备）
+	function bootSpotlight() {
+		const cards = document.querySelectorAll<HTMLElement>('[data-spotlight]');
+		for (const card of cards) {
+			if (card.dataset.spotlightReady === '1') continue;
+			card.dataset.spotlightReady = '1';
+			if (window.matchMedia('(pointer: coarse)').matches) continue;
+			card.addEventListener(
+				'pointermove',
+				(e) => {
+					const r = card.getBoundingClientRect();
+					card.style.setProperty('--sc-x', `${e.clientX - r.left}px`);
+					card.style.setProperty('--sc-y', `${e.clientY - r.top}px`);
+					card.classList.add('is-lit');
+				},
+				{ passive: true }
+			);
+			card.addEventListener('pointerleave', () => card.classList.remove('is-lit'), { passive: true });
+		}
 	}
-	initSubtitle();
-	document.addEventListener('astro:page-load', initSubtitle);
+	bootSpotlight();
+	document.addEventListener('astro:page-load', bootSpotlight);
 </script>
 
 <style>
@@ -270,110 +250,58 @@ const subtitles = [
 		padding: 0;
 	}
 
-	/* ── Banner ── */
-	.banner {
+	/* ── 全屏视频 Hero ── */
+	.video-hero {
 		position: relative;
+		height: 100svh;
+		overflow: hidden;
 		display: flex;
-		align-items: center;
+		align-items: flex-end;
 		justify-content: center;
-		min-height: 46svh;
-		padding: calc(var(--head-h) + 2rem) var(--gutter) 3rem;
-		text-align: center;
 	}
-	.banner__inner {
-		display: flex;
+	.video-hero__media {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.video-hero__veil {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: linear-gradient(
+			180deg,
+			rgba(11, 11, 12, 0.42) 0%,
+			rgba(11, 11, 12, 0.12) 38%,
+			rgba(11, 11, 12, 0.72) 100%
+		);
+	}
+	.video-hero__scroll {
+		position: relative;
+		z-index: 1;
+		display: inline-flex;
 		flex-direction: column;
 		align-items: center;
-	}
-	.banner-kicker {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.65rem;
-		margin: 0 0 1.4rem;
-		font-size: 0.76rem;
-		font-weight: 500;
-		letter-spacing: 0.22em;
-		text-transform: uppercase;
-		color: rgb(var(--muted));
-	}
-	.banner-kicker::before,
-	.banner-kicker::after {
-		content: '';
-		width: 28px;
-		height: 2px;
-		border-radius: 2px;
-		background: rgb(var(--accent));
-	}
-	.banner-title {
-		margin: 0;
-		font-family: var(--font-display), 'Noto Serif SC', 'Songti SC', STSong, SimSun, Georgia, serif;
-		font-size: clamp(2.7rem, 6.6vw, 5rem);
-		font-weight: 700;
-		letter-spacing: -0.035em;
-		line-height: 1.05;
+		gap: 0.55rem;
+		margin-bottom: 2.4rem;
+		font-size: 0.78rem;
+		letter-spacing: 0.2em;
 		color: rgb(var(--ink));
-		text-wrap: balance;
+		text-decoration: none;
+		opacity: 0.85;
+		transition: opacity var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 	}
-	.banner-title__dot {
+	.video-hero__scroll svg {
+		animation: scroll-bob 1.9s ease-in-out infinite;
+	}
+	.video-hero__scroll:hover {
+		opacity: 1;
 		color: rgb(var(--accent));
 	}
-	.banner-sub {
-		margin: 1.2rem 0 0;
-		min-height: 1.6em;
-		font-size: clamp(1rem, 1.8vw, 1.25rem);
-		line-height: 1.6;
-		color: rgb(var(--ink-soft));
-		transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
-	}
-	.banner-actions {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.85rem;
-		margin-top: 2rem;
-	}
-	.banner-cta,
-	.banner-search {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.55rem;
-		min-height: 46px;
-		padding: 0 1.4rem;
-		border-radius: 999px;
-		font-size: 0.92rem;
-		font-weight: 600;
-		line-height: 1;
-		text-decoration: none;
-		cursor: pointer;
-		transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
-	}
-	.banner-cta {
-		color: rgb(11, 11, 12);
-		background: linear-gradient(135deg, rgb(var(--accent-soft)), rgb(var(--accent)));
-		border: 1px solid rgb(var(--accent));
-		box-shadow: 0 10px 26px -12px rgba(var(--accent), 0.55);
-	}
-	.banner-cta:hover {
-		transform: translateY(-2px);
-		box-shadow: 0 16px 34px -14px rgba(var(--accent), 0.7);
-	}
-	.banner-search {
-		color: rgb(var(--ink));
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(var(--ink), 0.18);
-		backdrop-filter: blur(10px);
-		-webkit-backdrop-filter: blur(10px);
-	}
-	.banner-search:hover {
-		border-color: rgba(var(--accent), 0.5);
-		color: rgb(var(--accent-soft));
-	}
-	.banner-meta {
-		margin: 2.2rem 0 0;
-		font-size: 0.8rem;
-		letter-spacing: 0.06em;
-		color: rgb(var(--muted));
-		font-variant-numeric: tabular-nums;
+	@keyframes scroll-bob {
+		0%, 100% { transform: translateY(0); }
+		50% { transform: translateY(6px); }
 	}
 
 	/* ── 两栏布局 ── */
@@ -465,6 +393,37 @@ const subtitles = [
 		transform: translateY(-3px);
 		border-color: rgba(var(--accent), 0.4);
 		background: rgba(var(--paper), 0.75);
+	}
+	/* 卡片跟随光（reactbits Spotlight Card，纯原生） */
+	.post-card[data-spotlight] {
+		position: relative;
+		isolation: isolate;
+		--sc-x: 50%;
+		--sc-y: 50%;
+		--sc-color: 255, 255, 255;
+		--sc-size: 320px;
+		--sc-intensity: 0.15;
+	}
+	.post-card[data-spotlight]::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+		opacity: 0;
+		background: radial-gradient(
+			var(--sc-size) circle at var(--sc-x) var(--sc-y),
+			rgba(var(--sc-color), var(--sc-intensity)),
+			transparent 68%
+		);
+		transition: opacity 0.4s var(--ease-out);
+	}
+	.post-card[data-spotlight].is-lit::before {
+		opacity: 1;
+	}
+	.post-card[data-spotlight] > * {
+		position: relative;
+		z-index: 1;
 	}
 	.post-card__cover {
 		aspect-ratio: 16 / 10;
@@ -866,6 +825,9 @@ const subtitles = [
 	@media (prefers-reduced-motion: reduce) {
 		.post-card__cover img {
 			transition: none;
+		}
+		.video-hero__scroll svg {
+			animation: none;
 		}
 	}
 </style>

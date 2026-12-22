@@ -1,0 +1,67 @@
+---
+/**
+ * Aurora —— 极光动态背景（reactbits "Aurora" 的轻量 CSS 移植，无 React / 无 WebGL）。
+ * 三个超大模糊色斑缓慢漂移，营造「暖橙 + 冷蓝」的极光氛围，作为首页的动态背景层。
+ * 低透明度 + pointer-events none，reduced-motion 下静止。仅视觉，不拦截交互。
+ */
+---
+<div class="aurora" data-aurora aria-hidden="true">
+	<span class="aurora__blob aurora__blob--a"></span>
+	<span class="aurora__blob aurora__blob--b"></span>
+	<span class="aurora__blob aurora__blob--c"></span>
+</div>
+
+<style>
+	.aurora {
+		position: fixed;
+		inset: 0;
+		z-index: 0;
+		overflow: hidden;
+		pointer-events: none;
+		filter: blur(64px) saturate(1.15);
+		opacity: 0.55;
+	}
+	.aurora__blob {
+		position: absolute;
+		width: 56vmax;
+		height: 56vmax;
+		border-radius: 50%;
+		mix-blend-mode: screen;
+		will-change: transform;
+	}
+	.aurora__blob--a {
+		top: -22%;
+		left: -12%;
+		background: radial-gradient(circle at 32% 32%, rgba(var(--accent), 0.55), transparent 62%);
+		animation: aurora-a 30s ease-in-out infinite alternate;
+	}
+	.aurora__blob--b {
+		top: -12%;
+		right: -16%;
+		background: radial-gradient(circle at 60% 40%, rgba(90, 150, 220, 0.5), transparent 62%);
+		animation: aurora-b 36s ease-in-out infinite alternate;
+	}
+	.aurora__blob--c {
+		bottom: -26%;
+		left: 28%;
+		background: radial-gradient(circle at 50% 60%, rgba(255, 178, 122, 0.4), transparent 62%);
+		animation: aurora-c 42s ease-in-out infinite alternate;
+	}
+	@keyframes aurora-a {
+		from { transform: translate3d(0, 0, 0) scale(1); }
+		to { transform: translate3d(14vw, 9vh, 0) scale(1.18); }
+	}
+	@keyframes aurora-b {
+		from { transform: translate3d(0, 0, 0) scale(1.1); }
+		to { transform: translate3d(-12vw, 12vh, 0) scale(0.94); }
+	}
+	@keyframes aurora-c {
+		from { transform: translate3d(0, 0, 0) scale(1); }
+		to { transform: translate3d(-9vw, -8vh, 0) scale(1.22); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.aurora__blob {
+			animation: none;
+		}
+	}
+</style>

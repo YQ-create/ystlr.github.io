@@ -7,7 +7,7 @@
  */
 import { Renderer, Program, Mesh, Triangle, Texture, RenderTarget } from 'ogl';
 
-const DEFAULT_SRC = '/wallpaper.jpg';
+const DEFAULT_SRC = '/rainy-city.jpg';
 
 const ORDERED = { bayer: 0, noise: 1, lines: 2 };
 

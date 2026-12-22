@@ -5,6 +5,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Rain from '../components/Rain.astro';
+import DitherVeil from '../components/DitherVeil.astro';
 import { getCollection } from 'astro:content';
 import { AUTHOR_NAME, HERO, PROFILE, SITE_DESCRIPTION, SITE_TITLE, SOCIAL_LINKS } from '../consts';
 import discoverData from '../data/discover.json';
@@ -63,6 +64,29 @@ const startedAt = posts.reduce<Date | null>((earliest, p) => {
 				<span>下滑查看</span>
 				<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 6l5 5 5-5"></path></svg>
 			</a>
+		</section>
+
+		<!-- 交互影像：抖动揭示（reactbits DitherVeil） -->
+		<section class="visual" id="visual" aria-label="交互影像">
+			<DitherVeil
+				src="/wallpaper.jpg"
+				fit="cover"
+				pattern="bayer"
+				pixelSize={2}
+				levels={2}
+				palette="duotone"
+				inkColor="#0f0e0e"
+				paperColor="#f4f1ea"
+				contrast={1.15}
+				revealRadius={240}
+				softness={0.6}
+				linger={1.3}
+				rimColor="#ff6a2b"
+				rim={0.22}
+				wander
+				clickBurst
+			/>
+			<span class="visual__hint">移动光标 · 点击画面</span>
 		</section>
 
 		<!-- 两栏布局 -->
@@ -302,6 +326,34 @@ const startedAt = posts.reduce<Date | null>((earliest, p) => {
 	@keyframes scroll-bob {
 		0%, 100% { transform: translateY(0); }
 		50% { transform: translateY(6px); }
+	}
+
+	/* ── 交互影像（DitherVeil 抖动揭示） ── */
+	.visual {
+		position: relative;
+		height: 78svh;
+		min-height: 440px;
+		overflow: hidden;
+		border-top: 1px solid rgb(var(--line-soft));
+		border-bottom: 1px solid rgb(var(--line-soft));
+		background: rgb(var(--bg));
+	}
+	.visual__hint {
+		position: absolute;
+		left: 50%;
+		bottom: 1.3rem;
+		transform: translateX(-50%);
+		z-index: 2;
+		pointer-events: none;
+		padding: 0.5rem 1rem;
+		font-size: 0.72rem;
+		letter-spacing: 0.18em;
+		color: rgb(var(--ink));
+		background: rgba(11, 11, 12, 0.55);
+		border: 1px solid rgba(var(--ink), 0.16);
+		border-radius: 999px;
+		backdrop-filter: blur(8px);
+		-webkit-backdrop-filter: blur(8px);
 	}
 
 	/* ── 两栏布局 ── */

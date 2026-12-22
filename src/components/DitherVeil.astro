@@ -1,0 +1,62 @@
+---
+/**
+ * DitherVeil —— 抖动揭示交互影像（reactbits "DitherVeil"，纯原生 + ogl，无 React）。
+ * 光标扫过处显露原图，点击产生冲击波；duotone 网点风格。
+ * 用法：<DitherVeil src="/wallpaper.jpg" inkColor="#0f0e0e" paperColor="#f4f1ea" rimColor="#ff6a2b" />
+ */
+interface Props {
+	src?: string;
+	fit?: 'contain' | 'cover';
+	pattern?: 'bayer' | 'noise' | 'lines' | 'atkinson' | 'floyd';
+	pixelSize?: number;
+	levels?: number;
+	palette?: 'duotone' | 'rgb';
+	inkColor?: string;
+	paperColor?: string;
+	contrast?: number;
+	brightness?: number;
+	revealRadius?: number;
+	softness?: number;
+	linger?: number;
+	rimColor?: string;
+	rim?: number;
+	reverse?: boolean;
+	wander?: boolean;
+	clickBurst?: boolean;
+	class?: string;
+}
+
+const { class: className = '', ...options } = Astro.props;
+---
+
+<div class:list={['dither-veil', className]} data-dither-veil data-options={JSON.stringify(options)}></div>
+
+<script>
+	import { DitherVeil } from '../scripts/dither-veil';
+
+	function boot() {
+		const els = document.querySelectorAll<HTMLElement>('[data-dither-veil]');
+		for (const el of els) {
+			if (el.dataset.ditherReady === '1') continue;
+			el.dataset.ditherReady = '1';
+			let options = {};
+			try {
+				options = JSON.parse(el.dataset.options || '{}');
+			} catch {}
+			new DitherVeil(el, options);
+		}
+	}
+	document.addEventListener('astro:page-load', boot);
+	if (document.readyState !== 'loading') boot();
+	else document.addEventListener('DOMContentLoaded', boot);
+</script>
+
+<style>
+	.dither-veil {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		touch-action: pan-y;
+	}
+</style>

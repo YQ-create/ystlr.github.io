@@ -263,6 +263,10 @@ const startedAt = posts.reduce<Date | null>((earliest, p) => {
 </script>
 
 <style>
+	/* 首页用全屏视频当 Hero，不再需要全站 ASCII「暗日」背景，隐藏掉避免黑团 */
+	:global(body.home .site-bg) {
+		display: none;
+	}
 	:global(.home .rain) {
 		--rain-gain: 0.4;
 	}
@@ -282,6 +286,7 @@ const startedAt = posts.reduce<Date | null>((earliest, p) => {
 		display: flex;
 		align-items: flex-end;
 		justify-content: center;
+		background: rgb(var(--bg));
 	}
 	.video-hero__media {
 		position: absolute;
